@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KinetiCalc — Math Engine, Sound Synth & Micro-Interactions
+   Calculator — Math Engine, Sound Synth & Micro-Interactions
    ========================================================================== */
 
 (function (global) {
@@ -26,11 +26,10 @@
    * Format a numeric string or number for crisp display with grouping commas.
    */
   function formatDisplayNumber(raw) {
-    if (raw === "Error" || raw === "Infinity? Nope!") return raw;
+    if (raw === "Error" || raw === "Cannot ÷ 0") return raw;
     const str = String(raw);
     if (str === "-" || str === "") return "0";
 
-    // Handle scientific notation for very large/small numbers
     if (str.includes("e") || str.includes("E")) {
       const n = Number(str);
       return Number.isFinite(n) ? n.toExponential(6).replace(/\.?0+e/, "e") : "Error";
@@ -45,15 +44,13 @@
   }
 
   /**
-   * Evaluate a flat token array like [12, "+", 3, "*", 4] honoring * and / precedence.
-   * Returns { ok: true, value: number } or { ok: false, error: string }.
+   * Evaluate a flat token array like ["12", "+", "3", "*", "4"] honoring * and / precedence.
    */
   function evaluateTokens(tokens) {
     if (!Array.isArray(tokens) || tokens.length === 0) {
       return { ok: true, value: 0 };
     }
 
-    // Copy and trim trailing operator if any
     const list = tokens.slice();
     const last = list[list.length - 1];
     if (typeof last === "string" && OP_SYMBOLS[last]) {
@@ -61,7 +58,7 @@
     }
     if (list.length === 0) return { ok: true, value: 0 };
 
-    // Pass 1: multiplication and division
+    // Pass 1: multiplication & division
     const addSubStack = [Number(list[0])];
     for (let i = 1; i < list.length; i += 2) {
       const op = list[i];
@@ -84,7 +81,7 @@
       }
     }
 
-    // Pass 2: addition and subtraction
+    // Pass 2: addition & subtraction
     let result = Number(addSubStack[0]);
     for (let i = 1; i < addSubStack.length; i += 2) {
       const op = addSubStack[i];
@@ -100,7 +97,6 @@
       return { ok: false, error: "overflow" };
     }
 
-    // Switch huge results into compact exponential representation if > 15 digits
     return { ok: true, value: result };
   }
 
@@ -121,13 +117,11 @@
     formatResultValue,
   };
 
-  // Export for Node-based unit tests if running outside browser
   if (typeof module !== "undefined" && module.exports) {
     module.exports = Engine;
   }
   global.KinetiCalcEngine = Engine;
 
-  // Stop here when imported in a headless Node environment
   if (typeof document === "undefined") return;
 
   /* ------------------------------------------------------------------------
@@ -152,7 +146,7 @@
       return this.ctx;
     }
 
-    playTone({ freq = 420, endFreq = 300, duration = 0.045, type = "triangle", gain = 0.08, delay = 0 }) {
+    playTone({ freq = 420, endFreq = 300, duration = 0.042, type = "triangle", gain = 0.07, delay = 0 }) {
       const ctx = this.ensureContext();
       if (!ctx) return;
       const now = ctx.currentTime + delay;
@@ -166,7 +160,7 @@
       }
 
       amp.gain.setValueAtTime(0.001, now);
-      amp.gain.linearRampToValueAtTime(gain, now + 0.006);
+      amp.gain.linearRampToValueAtTime(gain, now + 0.005);
       amp.gain.exponentialRampToValueAtTime(0.0008, now + duration);
 
       osc.connect(amp);
@@ -176,37 +170,37 @@
     }
 
     clickDigit(digit) {
-      const pitchOffset = Number(digit) * 14 || 0;
-      this.playTone({ freq: 340 + pitchOffset, endFreq: 210, duration: 0.038, type: "triangle", gain: 0.075 });
+      const pitchOffset = Number(digit) * 12 || 0;
+      this.playTone({ freq: 330 + pitchOffset, endFreq: 210, duration: 0.036, type: "triangle", gain: 0.065 });
     }
 
     clickOp() {
-      this.playTone({ freq: 520, endFreq: 390, duration: 0.05, type: "sine", gain: 0.08 });
+      this.playTone({ freq: 520, endFreq: 390, duration: 0.046, type: "sine", gain: 0.07 });
     }
 
     clickUtil() {
-      this.playTone({ freq: 440, endFreq: 260, duration: 0.048, type: "sine", gain: 0.065 });
+      this.playTone({ freq: 430, endFreq: 260, duration: 0.044, type: "sine", gain: 0.06 });
     }
 
     clickEquals() {
-      this.playTone({ freq: 523.25, endFreq: 523.25, duration: 0.08, type: "triangle", gain: 0.075, delay: 0 });
-      this.playTone({ freq: 659.25, endFreq: 659.25, duration: 0.11, type: "triangle", gain: 0.08, delay: 0.055 });
+      this.playTone({ freq: 523.25, endFreq: 523.25, duration: 0.075, type: "triangle", gain: 0.07, delay: 0 });
+      this.playTone({ freq: 659.25, endFreq: 659.25, duration: 0.1, type: "triangle", gain: 0.075, delay: 0.05 });
     }
 
     celebrate() {
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((n, idx) => {
-        this.playTone({ freq: n, endFreq: n, duration: 0.12, type: "triangle", gain: 0.065, delay: idx * 0.045 });
+        this.playTone({ freq: n, endFreq: n, duration: 0.11, type: "triangle", gain: 0.06, delay: idx * 0.045 });
       });
     }
 
     error() {
-      this.playTone({ freq: 240, endFreq: 130, duration: 0.16, type: "sawtooth", gain: 0.055 });
+      this.playTone({ freq: 220, endFreq: 120, duration: 0.15, type: "sawtooth", gain: 0.05 });
     }
   }
 
   /* ------------------------------------------------------------------------
-     Lightweight Sparkle / Confetti Canvas Particle System
+     Lightweight Sparkle Particle Burst Canvas
      ------------------------------------------------------------------------ */
   class ParticleFX {
     constructor(canvas) {
@@ -229,22 +223,22 @@
       this.height = rect.height;
     }
 
-    burst(count = 24) {
+    burst(count = 22) {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       this.resize();
-      const colors = ["#ff5d47", "#ffbe3b", "#3aa76d", "#38bdf8", "#f472b6", "#a78bfa"];
-      const originX = this.width * 0.72;
-      const originY = 120;
+      const colors = ["#e35d1b", "#ff9f43", "#f5f6f7", "#ffd166", "#ff6b6b"];
+      const originX = this.width * 0.78;
+      const originY = 148;
 
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const speed = 2.2 + Math.random() * 4.2;
+        const speed = 2.1 + Math.random() * 4.0;
         this.particles.push({
           x: originX,
           y: originY,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 2.4,
-          size: 3 + Math.random() * 4,
+          vy: Math.sin(angle) * speed - 2.2,
+          size: 2.8 + Math.random() * 3.5,
           color: colors[i % colors.length],
           alpha: 1,
           rotation: Math.random() * Math.PI * 2,
@@ -264,7 +258,7 @@
       for (const p of this.particles) {
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.14; // gravity
+        p.vy += 0.14;
         p.vx *= 0.985;
         p.rotation += p.vRot;
         p.alpha *= 0.955;
@@ -296,20 +290,16 @@
     mainReadout: document.getElementById("mainReadout"),
     expressionText: document.getElementById("expressionText"),
     livePreview: document.getElementById("livePreview"),
+    inlineBackspace: document.getElementById("inlineBackspace"),
     clearLabel: document.getElementById("clearLabel"),
     keypad: document.getElementById("keypad"),
-    buddyBadge: document.getElementById("buddyBadge"),
-    buddyFace: document.getElementById("buddyFace"),
-    buddyMood: document.getElementById("buddyMood"),
-    copyBtn: document.getElementById("copyBtn"),
-    copyLabel: document.getElementById("copyLabel"),
+    toastPill: document.getElementById("toastPill"),
     soundToggle: document.getElementById("soundToggle"),
-    historyToggle: document.getElementById("historyToggle"),
-    historyDrawer: document.getElementById("historyDrawer"),
+    menuToggle: document.getElementById("menuToggle"),
+    menuSheet: document.getElementById("menuSheet"),
+    closeMenuBtn: document.getElementById("closeMenuBtn"),
     historyList: document.getElementById("historyList"),
-    historyCount: document.getElementById("historyCount"),
     clearHistoryBtn: document.getElementById("clearHistoryBtn"),
-    themeButtons: document.querySelectorAll("[data-theme-pick]"),
     fxCanvas: document.getElementById("fxCanvas"),
   };
 
@@ -317,7 +307,7 @@
   const fx = new ParticleFX(els.fxCanvas);
 
   const state = {
-    tokens: [], // e.g. ["12", "+", "5"]
+    tokens: [],
     currentInput: "0",
     enteringNewNumber: true,
     justEvaluated: false,
@@ -327,60 +317,38 @@
     history: [],
   };
 
-  const BUDDY_QUIPS = [
-    "Math magic!",
-    "Boop!",
-    "Clicky click!",
-    "Number cruncher!",
-    "0.1 + 0.2 = 0.3!",
-    "Feeling sharp!",
-  ];
-  let quipIndex = 0;
-  let moodTimer = null;
+  let toastTimer = null;
 
-  /* ------------------------------------------------------------------------
-     Buddy Expressions & Easter Eggs
-     ------------------------------------------------------------------------ */
-  function setBuddyMood(mood, text, autoResetMs = 0) {
-    clearTimeout(moodTimer);
-    els.buddyFace.className = "buddy-face" + (mood ? ` mood-${mood}` : "");
-    els.buddyMood.textContent = text;
-
-    if (autoResetMs > 0) {
-      moodTimer = setTimeout(() => {
-        els.buddyFace.className = "buddy-face";
-        els.buddyMood.textContent = "Ready!";
-      }, autoResetMs);
-    }
+  function showToast(text, durationMs = 1500) {
+    clearTimeout(toastTimer);
+    els.toastPill.textContent = text;
+    els.toastPill.classList.add("is-visible");
+    toastTimer = setTimeout(() => {
+      els.toastPill.classList.remove("is-visible");
+    }, durationMs);
   }
 
   function checkFunReactions(resultStr) {
     const num = Number(resultStr);
     if (resultStr === "42") {
-      setBuddyMood("happy", "Life & Universe!", 2800);
-      fx.burst(28);
+      showToast("Meaning of life!");
+      fx.burst(24);
       synth.celebrate();
       return true;
     }
     if (resultStr === "1337") {
-      setBuddyMood("wink", "Elite math!", 2600);
-      fx.burst(24);
-      return true;
-    }
-    if (resultStr === "80085" || resultStr === "5318008") {
-      setBuddyMood("wink", "Classic!", 2600);
+      showToast("Elite math!");
       fx.burst(20);
       return true;
     }
     if (Math.abs(num - Math.PI) < 0.002 && resultStr.length >= 4) {
-      setBuddyMood("happy", "Mmm, Pi!", 2600);
-      fx.burst(22);
+      showToast("Mmm, Pi!");
+      fx.burst(20);
       return true;
     }
     if (Number.isFinite(num) && Math.abs(num) >= 1000000) {
-      setBuddyMood("happy", "Whoa, big number!", 2400);
-      fx.burst(22);
-      return true;
+      fx.burst(18);
+      return false;
     }
     return false;
   }
@@ -390,7 +358,7 @@
      ------------------------------------------------------------------------ */
   function bumpReadout() {
     els.mainReadout.classList.remove("is-bumping");
-    void els.mainReadout.offsetWidth; // trigger reflow for replay
+    void els.mainReadout.offsetWidth;
     els.mainReadout.classList.add("is-bumping");
   }
 
@@ -402,11 +370,12 @@
 
   function fitReadoutFont(formattedText) {
     const len = formattedText.length;
-    let size = 2.55;
-    if (len > 9) size = 2.15;
-    if (len > 12) size = 1.75;
-    if (len > 15) size = 1.42;
-    if (len > 19) size = 1.18;
+    let size = 3.35;
+    if (len > 7) size = 2.85;
+    if (len > 9) size = 2.4;
+    if (len > 12) size = 1.95;
+    if (len > 15) size = 1.6;
+    if (len > 19) size = 1.32;
     els.mainReadout.style.fontSize = `${size}rem`;
   }
 
@@ -432,9 +401,10 @@
 
   function renderDisplay(animateBump = false) {
     if (state.hasError) {
-      els.mainReadout.textContent = "Infinity? Nope!";
-      els.mainReadout.style.fontSize = "1.72rem";
+      els.mainReadout.textContent = "Cannot ÷ 0";
+      els.mainReadout.style.fontSize = "2.25rem";
       els.livePreview.textContent = "";
+      els.inlineBackspace.hidden = true;
       els.clearLabel.textContent = "AC";
       highlightActiveOperator();
       return;
@@ -448,16 +418,14 @@
       bumpReadout();
     }
 
-    // Expression bar above main readout
     if (state.justEvaluated && state.tokens.length > 0) {
-      els.expressionText.textContent = formatExpressionTokens(state.tokens) + " =";
+      els.expressionText.textContent = formatExpressionTokens(state.tokens);
     } else if (state.tokens.length > 0) {
       els.expressionText.textContent = formatExpressionTokens(state.tokens);
     } else {
       els.expressionText.textContent = "";
     }
 
-    // Live preview below main readout while building a multi-term expression
     const hasOperator = state.tokens.some((t) => Boolean(OP_SYMBOLS[t]));
     if (hasOperator && !state.justEvaluated && !state.enteringNewNumber) {
       const previewEval = evaluateTokens([...state.tokens, state.currentInput]);
@@ -465,7 +433,7 @@
         const formattedPreview = formatDisplayNumber(formatResultValue(previewEval.value));
         els.livePreview.textContent = `= ${formattedPreview}`;
       } else if (previewEval.error === "divide_by_zero") {
-        els.livePreview.textContent = "Careful: ÷ 0";
+        els.livePreview.textContent = "Cannot ÷ 0";
       } else {
         els.livePreview.textContent = "";
       }
@@ -473,27 +441,26 @@
       els.livePreview.textContent = "";
     }
 
-    // AC vs C label (matches clearAll behavior)
+    // Show subtle inline backspace chip only while actively typing digits
+    els.inlineBackspace.hidden = state.enteringNewNumber || state.justEvaluated || state.currentInput === "0";
+
+    const isFreshZero = state.currentInput === "0" && state.tokens.length === 0;
     const canClearEntryOnly =
       state.currentInput !== "0" && state.tokens.length > 0 && !state.justEvaluated && !state.enteringNewNumber;
-    els.clearLabel.textContent = canClearEntryOnly ? "C" : "AC";
+    els.clearLabel.textContent = isFreshZero ? "C" : canClearEntryOnly ? "C" : "AC";
 
     highlightActiveOperator();
   }
 
   /* ------------------------------------------------------------------------
-     History Tape Management
+     History Sheet Management
      ------------------------------------------------------------------------ */
   function renderHistory() {
-    const count = state.history.length;
-    els.historyCount.textContent = String(count);
-    els.historyCount.hidden = count === 0;
-
     els.historyList.innerHTML = "";
-    if (count === 0) {
+    if (state.history.length === 0) {
       const empty = document.createElement("p");
       empty.className = "history-empty";
-      empty.textContent = "No calculations yet. Crunch some numbers!";
+      empty.textContent = "No calculations yet.";
       els.historyList.appendChild(empty);
       return;
     }
@@ -502,7 +469,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "history-item";
-      btn.title = "Click to reuse this result";
+      btn.title = "Tap to reuse this result";
 
       const exprSpan = document.createElement("span");
       exprSpan.className = "history-item-expr";
@@ -521,8 +488,9 @@
         state.enteringNewNumber = true;
         state.justEvaluated = true;
         state.hasError = false;
+        closeMenu();
         synth.clickUtil();
-        setBuddyMood("happy", "Recalled!", 1400);
+        showToast("Recalled");
         renderDisplay(true);
       });
 
@@ -560,7 +528,7 @@
       state.enteringNewNumber = false;
     } else {
       if (state.currentInput.replace("-", "").replace(".", "").length >= 15) {
-        setBuddyMood("dizzy", "Max digits!", 1200);
+        showToast("Max 15 digits");
         return;
       }
       state.currentInput =
@@ -572,7 +540,6 @@
     }
 
     synth.clickDigit(digit);
-    setBuddyMood("typing", "Typing...", 900);
     renderDisplay(true);
   }
 
@@ -591,7 +558,6 @@
     }
 
     synth.clickDigit(2);
-    setBuddyMood("typing", "Decimal!", 900);
     renderDisplay(true);
   }
 
@@ -607,7 +573,6 @@
       state.justEvaluated = false;
       state.enteringNewNumber = true;
     } else if (state.enteringNewNumber && state.tokens.length > 0 && OP_SYMBOLS[state.tokens[state.tokens.length - 1]]) {
-      // Replace pending operator cleanly
       state.tokens[state.tokens.length - 1] = op;
     } else {
       state.tokens.push(state.currentInput, op);
@@ -615,7 +580,6 @@
     }
 
     synth.clickOp();
-    setBuddyMood("typing", OP_SYMBOLS[op] + " ready", 1000);
     renderDisplay(false);
   }
 
@@ -627,16 +591,13 @@
 
     let evalTokens;
     if (state.justEvaluated && state.lastOp && state.lastOperand !== null) {
-      // Repeat last operation on repeated '=' presses
       evalTokens = [state.currentInput, state.lastOp, state.lastOperand];
     } else if (state.tokens.length === 0) {
       synth.clickEquals();
       pulseScreen("is-pop");
-      setBuddyMood("happy", "Already there!", 1200);
       return;
     } else {
       evalTokens = [...state.tokens, state.currentInput];
-      // Remember last op/operand for repeated '='
       if (evalTokens.length >= 3) {
         state.lastOp = evalTokens[evalTokens.length - 2];
         state.lastOperand = evalTokens[evalTokens.length - 1];
@@ -649,7 +610,6 @@
       state.tokens = evalTokens;
       synth.error();
       pulseScreen("is-error");
-      setBuddyMood("dizzy", res.error === "divide_by_zero" ? "Zero?! Yikes!" : "Oops!", 3000);
       renderDisplay(false);
       return;
     }
@@ -665,22 +625,19 @@
     pushHistory(exprString, resultStr);
     pulseScreen("is-pop");
 
-    const triggeredSpecial = checkFunReactions(resultStr);
-    if (!triggeredSpecial) {
+    const celebrated = checkFunReactions(resultStr);
+    if (!celebrated) {
       synth.clickEquals();
-      setBuddyMood("happy", "Ta-da!", 1600);
     }
 
     renderDisplay(true);
   }
 
   function clearAll() {
-    // If mid-expression with an active typed entry, first press clears just current input (C)
     if (!state.hasError && state.currentInput !== "0" && state.tokens.length > 0 && !state.justEvaluated && !state.enteringNewNumber) {
       state.currentInput = "0";
       state.enteringNewNumber = true;
       synth.clickUtil();
-      setBuddyMood("", "Cleared entry", 1000);
       renderDisplay(true);
       return;
     }
@@ -694,13 +651,11 @@
     state.lastOperand = null;
 
     synth.clickUtil();
-    setBuddyMood("", "Fresh slate!", 1100);
     renderDisplay(true);
   }
 
   function toggleSign() {
-    if (state.hasError) return;
-    if (state.currentInput === "0") return;
+    if (state.hasError || state.currentInput === "0") return;
     state.currentInput = state.currentInput.startsWith("-")
       ? state.currentInput.slice(1)
       : "-" + state.currentInput;
@@ -711,7 +666,6 @@
     }
 
     synth.clickUtil();
-    setBuddyMood("wink", "Flipped!", 1000);
     renderDisplay(true);
   }
 
@@ -720,7 +674,6 @@
     const val = Number(state.currentInput);
     if (!Number.isFinite(val)) return;
 
-    // Context-aware percentage when adding/subtracting (e.g., 200 + 10% -> 200 + 20)
     let computed = cleanFloat(val / 100);
     if (
       state.tokens.length >= 2 &&
@@ -740,7 +693,6 @@
     }
 
     synth.clickUtil();
-    setBuddyMood("happy", "Percent!", 1100);
     renderDisplay(true);
   }
 
@@ -765,7 +717,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Ripple, Tilt Sheen, Themes, Copy & Keyboard Micro-interactions
+     Ripples, Tilt Sheen, Swipe Backspace, Copy & Keyboard Support
      ------------------------------------------------------------------------ */
   function spawnRipple(btn, clientX, clientY) {
     const cap = btn.querySelector(".key-cap");
@@ -810,20 +762,60 @@
         case "percent":
           applyPercent();
           break;
-        case "backspace":
-          backspace();
-          break;
       }
     }
   }
 
-  // Keypad pointer clicks
   els.keypad.addEventListener("click", (e) => {
     const btn = e.target.closest(".key");
     if (!btn) return;
-    // PointerEvent uses detail === 0 when triggered via keyboard Enter/Space on focused button
     const hasCoords = e.clientX !== 0 || e.clientY !== 0;
     triggerButtonAction(btn, hasCoords ? e.clientX : undefined, hasCoords ? e.clientY : undefined);
+  });
+
+  els.inlineBackspace.addEventListener("click", () => backspace());
+
+  // Swipe left on the display area to delete last digit
+  let touchStartX = null;
+  els.displayBezel.addEventListener("touchstart", (e) => {
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+  els.displayBezel.addEventListener("touchend", (e) => {
+    if (touchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    touchStartX = null;
+    if (dx < -36) {
+      backspace();
+    }
+  }, { passive: true });
+
+  // Copy result on display readout tap/click
+  async function copyCurrentResult() {
+    const textToCopy = state.hasError ? "Error" : state.currentInput;
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = textToCopy;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch {}
+      ta.remove();
+    }
+    synth.clickEquals();
+    showToast("Copied!");
+  }
+
+  els.mainReadout.addEventListener("click", copyCurrentResult);
+  els.mainReadout.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      copyCurrentResult();
+    }
   });
 
   // Keyboard mapping with tactile press feedback
@@ -849,7 +841,6 @@
     "%": '[data-action="percent"]',
     Enter: '[data-action="equals"]',
     "=": '[data-action="equals"]',
-    Backspace: '[data-action="backspace"]',
     Escape: '[data-action="clear"]',
     Delete: '[data-action="clear"]',
     c: '[data-action="clear"]',
@@ -858,6 +849,19 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      backspace();
+      return;
+    }
+
+    if (e.key === "Escape" && !els.menuSheet.hidden) {
+      e.preventDefault();
+      closeMenu();
+      return;
+    }
+
     const selector = KEY_TO_SELECTOR[e.key];
     if (!selector) return;
 
@@ -883,8 +887,8 @@
       els.shell.style.setProperty("--mouse-x", `${(px * 100).toFixed(1)}%`);
       els.shell.style.setProperty("--mouse-y", `${(py * 100).toFixed(1)}%`);
 
-      const rotateY = (px - 0.5) * 5;
-      const rotateX = (0.5 - py) * 5;
+      const rotateY = (px - 0.5) * 4;
+      const rotateX = (0.5 - py) * 4;
       els.shell.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
     });
 
@@ -893,63 +897,31 @@
     });
   }
 
-  // Buddy badge click
-  els.buddyBadge.addEventListener("click", () => {
-    const quip = BUDDY_QUIPS[quipIndex % BUDDY_QUIPS.length];
-    quipIndex += 1;
-    synth.clickOp();
-    setBuddyMood("wink", quip, 1500);
-  });
-
-  // Copy result chip
-  els.copyBtn.addEventListener("click", async () => {
-    const textToCopy = state.hasError ? "Error" : state.currentInput;
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-    } catch {
-      // Fallback for non-HTTPS file:// contexts if clipboard API is restricted
-      const ta = document.createElement("textarea");
-      ta.value = textToCopy;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-      } catch {}
-      ta.remove();
-    }
-
-    synth.clickEquals();
-    els.copyBtn.classList.add("is-copied");
-    els.copyLabel.textContent = "Copied!";
-    setBuddyMood("happy", "In clipboard!", 1400);
-
-    setTimeout(() => {
-      els.copyBtn.classList.remove("is-copied");
-      els.copyLabel.textContent = "Copy";
-    }, 1300);
-  });
-
-  // Theme switcher with persistence
-  function applyTheme(themeName) {
-    document.documentElement.setAttribute("data-theme", themeName);
-    els.themeButtons.forEach((btn) => {
-      const active = btn.dataset.themePick === themeName;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", String(active));
-    });
-    try {
-      localStorage.setItem("kinetic_calc_theme", themeName);
-    } catch {}
+  // Menu Sheet Open/Close
+  function openMenu() {
+    els.menuSheet.hidden = false;
+    els.menuToggle.setAttribute("aria-expanded", "true");
+    synth.clickUtil();
   }
 
-  els.themeButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      applyTheme(btn.dataset.themePick);
-      synth.clickOp();
-      setBuddyMood("happy", "Fresh look!", 1300);
-    });
+  function closeMenu() {
+    els.menuSheet.hidden = true;
+    els.menuToggle.setAttribute("aria-expanded", "false");
+    synth.clickUtil();
+  }
+
+  els.menuToggle.addEventListener("click", () => {
+    if (els.menuSheet.hidden) openMenu();
+    else closeMenu();
+  });
+
+  els.closeMenuBtn.addEventListener("click", closeMenu);
+
+  els.clearHistoryBtn.addEventListener("click", () => {
+    state.history = [];
+    synth.clickUtil();
+    renderHistory();
+    showToast("History cleared");
   });
 
   // Sound toggle
@@ -967,32 +939,13 @@
     setSoundEnabled(next);
     if (next) {
       synth.clickEquals();
-      setBuddyMood("happy", "Audio on!", 1200);
+      showToast("Sound on");
     } else {
-      setBuddyMood("", "Shhh...", 1200);
+      showToast("Muted");
     }
   });
 
-  // History tape drawer toggle
-  els.historyToggle.addEventListener("click", () => {
-    const isHidden = els.historyDrawer.hidden;
-    els.historyDrawer.hidden = !isHidden;
-    els.historyToggle.setAttribute("aria-expanded", String(isHidden));
-    els.historyToggle.classList.toggle("is-active", isHidden);
-    synth.clickUtil();
-  });
-
-  els.clearHistoryBtn.addEventListener("click", () => {
-    state.history = [];
-    synth.clickUtil();
-    renderHistory();
-    setBuddyMood("", "Tape cleared!", 1200);
-  });
-
-  // Initialize saved preferences & initial render
   try {
-    const savedTheme = localStorage.getItem("kinetic_calc_theme");
-    if (savedTheme) applyTheme(savedTheme);
     const savedSound = localStorage.getItem("kinetic_calc_sound");
     if (savedSound === "0") setSoundEnabled(false);
   } catch {}
